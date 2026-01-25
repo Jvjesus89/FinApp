@@ -1,0 +1,19 @@
+FinApp/
+├── app/                 # (Expo Router) Rotas e Telas
+│   ├── (auth)/          # Grupo de autenticação (Login, Cadastro)
+│   │   └── login.tsx
+│   ├── (tabs)/          # Grupo da navegação por abas (Dashboard, Extrato)
+│   │   ├── _layout.tsx
+│   │   └── index.tsx
+│   └── _layout.tsx      # Layout raiz (Provider de Autenticação, Temas)
+├── assets/              # Imagens, ícones e fontes customizadas
+├── src/                 # Lógica central do aplicativo
+│   ├── components/      # Componentes reutilizáveis (Botões, Cards, Inputs)
+│   ├── constants/       # Cores (Themes), Configurações e URLs
+│   ├── hooks/           # Hooks customizados (ex: useAuth, useTransactions)
+│   ├── services/        # Integrações (supabase.ts, api.ts)
+│   ├── context/         # Gerenciamento de estado global (AuthContext)
+│   └── utils/           # Funções utilitárias (Formatação de moeda, datas)
+├── .gitignore
+├── app.json             # Configurações do Expo
+└── package.json
