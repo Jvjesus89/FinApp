@@ -4,7 +4,7 @@ import * as NavigationBar from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
 import { CreditCard, FileText, Home, List, PlusCircle } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Platform, StyleSheet, Text, TouchableOpacity, useColorScheme, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Charts } from './components/Charts';
 import { CreditCardManager } from './components/CreditCardManager';
@@ -13,6 +13,7 @@ import { FinancialRecordForm } from './components/FinancialRecordForm';
 import { LoginScreen } from './components/LoginScreen';
 import { PaymentManager } from './components/PaymentManager';
 import { TransactionList } from './components/TransactionList';
+import { useTheme } from './constants/theme';
 import { databaseService, initDatabase } from './services/database';
 import { notificationService } from './services/notifications';
 import { Account, CreditCard as CreditCardType, Payment, Transaction, View as ViewType } from './types/transaction';
@@ -26,6 +27,8 @@ export default function App() {
   const [currentView, setCurrentView] = useState<ViewType>('dashboard');
   const [showAddModal, setShowAddModal] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const theme = useTheme();
+  const colorScheme = useColorScheme();
 
   useEffect(() => {
     const setup = async () => {
@@ -137,7 +140,7 @@ export default function App() {
     if (!currentUser) return;
     const newTransaction: Transaction = {
       ...transaction,
-      id: Date.now().toString(),
+      id: Date.now().toString() + Math.random().toString().slice(2, 8),
       isPaid: transaction.isPaid !== undefined ? transaction.isPaid : true, // Default to paid for regular transactions
     };
 
@@ -176,9 +179,24 @@ export default function App() {
     try {
       await databaseService.deleteTransaction(id, currentUser);
       setTransactions(transactions.filter(t => t.id !== id));
+      setPayments(payments.filter(p => p.id !== id));
       await notificationService.cancelNotification(id);
     } catch (error) {
       console.error('Erro ao excluir transação:', error);
+    }
+  };
+
+  const updateTransaction = async (transaction: Transaction) => {
+    if (!currentUser) return;
+    try {
+      await databaseService.updateTransaction(transaction, currentUser);
+      setTransactions(transactions.map(t => t.id === transaction.id ? transaction : t));
+      // Also update payments if it's a saida
+      if (transaction.type === 'saida') {
+        setPayments(payments.map(p => p.id === transaction.id ? transaction : p));
+      }
+    } catch (error) {
+      console.error('Erro ao atualizar transação:', error);
     }
   };
 
@@ -222,7 +240,7 @@ export default function App() {
     if (!currentUser) return;
     const newPayment: Payment = {
       ...payment,
-      id: Date.now().toString(),
+      id: Date.now().toString() + Math.random().toString().slice(2, 8),
     };
     try {
       await databaseService.addPayment(newPayment, currentUser);
@@ -316,8 +334,8 @@ export default function App() {
 
   if (isLoading) {
     return (
-      <View style={styles.loadingContainer}>
-        <Text style={styles.loadingText}>Carregando...</Text>
+      <View style={[styles.loadingContainer, { backgroundColor: theme.background }]}>
+        <Text style={[styles.loadingText, { color: theme.textTertiary }]}>Carregando...</Text>
       </View>
     );
   }
@@ -331,7 +349,7 @@ export default function App() {
       case 'dashboard':
         return <Dashboard transactions={transactions} username={currentUser} />;
       case 'list':
-        return <TransactionList transactions={transactions} onDelete={deleteTransaction} />;
+        return <TransactionList transactions={transactions} onDelete={deleteTransaction} onEdit={updateTransaction} creditCards={creditCards} />;
       case 'charts':
         return <Charts transactions={transactions} />;
       case 'cards':
@@ -361,24 +379,25 @@ export default function App() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar hidden={Platform.OS === 'android'} />
-      <View style={styles.gradient}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+      <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} hidden={Platform.OS === 'android'} />
+      <View style={[styles.gradient, { backgroundColor: theme.background }]}>
         {/* Content */}
         <View style={styles.content}>
           {renderView()}
         </View>
 
         {/* Bottom Navigation */}
-        <View style={styles.bottomNav}>
+        <View style={[styles.bottomNav, { backgroundColor: theme.navBg, borderTopColor: theme.navBorder }]}>
           <TouchableOpacity
             onPress={() => setCurrentView('dashboard')}
             style={styles.navButton}
             activeOpacity={0.7}
           >
-            <Home size={24} color={currentView === 'dashboard' ? '#8262F4' : '#9ca3af'} />
+            <Home size={24} color={currentView === 'dashboard' ? theme.primary : theme.navInactive} />
             <Text style={[
               styles.navLabel,
+              { color: currentView === 'dashboard' ? theme.primary : theme.navInactive },
               currentView === 'dashboard' && styles.navLabelActive
             ]}>
               Início
@@ -390,9 +409,10 @@ export default function App() {
             style={styles.navButton}
             activeOpacity={0.7}
           >
-            <FileText size={24} color={currentView === 'payments' ? '#8262F4' : '#9ca3af'} />
+            <FileText size={24} color={currentView === 'payments' ? theme.primary : theme.navInactive} />
             <Text style={[
               styles.navLabel,
+              { color: currentView === 'payments' ? theme.primary : theme.navInactive },
               currentView === 'payments' && styles.navLabelActive
             ]}>
               Pagamentos
@@ -417,9 +437,10 @@ export default function App() {
             style={styles.navButton}
             activeOpacity={0.7}
           >
-            <List size={24} color={currentView === 'list' ? '#8262F4' : '#9ca3af'} />
+            <List size={24} color={currentView === 'list' ? theme.primary : theme.navInactive} />
             <Text style={[
               styles.navLabel,
+              { color: currentView === 'list' ? theme.primary : theme.navInactive },
               currentView === 'list' && styles.navLabelActive
             ]}>
               Transações
@@ -431,9 +452,10 @@ export default function App() {
             style={styles.navButton}
             activeOpacity={0.7}
           >
-            <CreditCard size={24} color={currentView === 'cards' ? '#8262F4' : '#9ca3af'} />
+            <CreditCard size={24} color={currentView === 'cards' ? theme.primary : theme.navInactive} />
             <Text style={[
               styles.navLabel,
+              { color: currentView === 'cards' ? theme.primary : theme.navInactive },
               currentView === 'cards' && styles.navLabelActive
             ]}>
               Cartões
@@ -459,26 +481,21 @@ const styles = StyleSheet.create({
   },
   gradient: {
     flex: 1,
-    backgroundColor: '#ffffff',
   },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#fff',
   },
   loadingText: {
     fontSize: 16,
-    color: '#6b7280',
   },
   content: {
     flex: 1,
   },
   bottomNav: {
     flexDirection: 'row',
-    backgroundColor: '#fff',
     borderTopWidth: 1,
-    borderTopColor: '#e5e7eb',
     paddingTop: 8,
     paddingBottom: 8,
     paddingHorizontal: 8,
@@ -500,11 +517,9 @@ const styles = StyleSheet.create({
   navLabel: {
     fontSize: 12,
     marginTop: 4,
-    color: '#9ca3af',
     fontWeight: '500',
   },
   navLabelActive: {
-    color: '#8262F4',
     fontWeight: '600',
   },
   addButton: {

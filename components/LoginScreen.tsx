@@ -1,7 +1,8 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { LogIn, Wallet } from 'lucide-react-native';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View } from 'react-native';
+import { useTheme } from '../constants/theme';
 
 interface LoginScreenProps {
   onLogin: (username: string) => void;
@@ -9,6 +10,8 @@ interface LoginScreenProps {
 
 export function LoginScreen({ onLogin }: LoginScreenProps) {
   const [username, setUsername] = useState('');
+  const theme = useTheme();
+  const colorScheme = useColorScheme();
 
   const handleSubmit = () => {
     if (username.trim()) {
@@ -22,31 +25,31 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
       style={styles.container}
     >
       <LinearGradient
-        colors={['#8262F4', '#6d48e5', '#583dc2']}
+        colors={colorScheme === 'dark' ? ['#1a1333', '#2d1f5e', '#1a1333'] : ['#8262F4', '#6d48e5', '#583dc2']}
         style={styles.gradient}
       >
         <View style={styles.content}>
           {/* Logo/Icon */}
           <View style={styles.logoContainer}>
-            <View style={styles.logoCircle}>
-              <Wallet size={40} color="#8262F4" />
+            <View style={[styles.logoCircle, { backgroundColor: theme.card }]}>
+              <Wallet size={40} color={theme.primary} />
             </View>
             <Text style={styles.title}>Controle Financeiro</Text>
             <Text style={styles.subtitle}>Gerencie suas finanças com facilidade</Text>
           </View>
 
           {/* Login Form */}
-          <View style={styles.formContainer}>
-            <Text style={styles.formTitle}>Entrar</Text>
+          <View style={[styles.formContainer, { backgroundColor: theme.card }]}>
+            <Text style={[styles.formTitle, { color: theme.text }]}>Entrar</Text>
 
             <View style={styles.inputContainer}>
-              <Text style={styles.label}>Nome de Usuário</Text>
+              <Text style={[styles.label, { color: theme.textSecondary }]}>Nome de Usuário</Text>
               <TextInput
-                style={styles.input}
+                style={[styles.input, { borderColor: theme.inputBorder, color: theme.inputText, backgroundColor: theme.inputBg }]}
                 value={username}
                 onChangeText={setUsername}
                 placeholder="Digite seu nome"
-                placeholderTextColor="#9ca3af"
+                placeholderTextColor={theme.textMuted}
                 autoCapitalize="none"
                 returnKeyType="done"
                 onSubmitEditing={handleSubmit}
@@ -67,7 +70,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
               </LinearGradient>
             </TouchableOpacity>
 
-            <Text style={styles.infoText}>
+            <Text style={[styles.infoText, { color: theme.textTertiary }]}>
               Digite qualquer nome para começar
             </Text>
           </View>
@@ -104,7 +107,6 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: '#fff',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 16,
@@ -125,7 +127,6 @@ const styles = StyleSheet.create({
     color: '#bfdbfe',
   },
   formContainer: {
-    backgroundColor: '#fff',
     borderRadius: 24,
     padding: 32,
     shadowColor: '#000',
@@ -137,7 +138,6 @@ const styles = StyleSheet.create({
   formTitle: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#1f2937',
     marginBottom: 24,
     textAlign: 'center',
   },
@@ -147,17 +147,14 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#374151',
     marginBottom: 8,
   },
   input: {
     width: '100%',
     padding: 12,
     borderWidth: 1,
-    borderColor: '#d1d5db',
     borderRadius: 8,
     fontSize: 16,
-    color: '#1f2937',
   },
   button: {
     marginBottom: 24,
@@ -184,7 +181,6 @@ const styles = StyleSheet.create({
   infoText: {
     textAlign: 'center',
     fontSize: 12,
-    color: '#6b7280',
   },
   footerText: {
     textAlign: 'center',

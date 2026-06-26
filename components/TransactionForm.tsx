@@ -40,6 +40,7 @@ export function TransactionForm({ onAdd, onCancel, creditCards }: TransactionFor
       date: date.toISOString().split('T')[0],
       isRecurring,
       cardId,
+      isPaid: true,
     });
   };
 

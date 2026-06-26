@@ -1,5 +1,5 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { AlertCircle, CheckCircle, ChevronDown, Circle, FileText, Trash2 } from 'lucide-react-native';
+import { AlertCircle, CheckCircle, ChevronDown, Circle, Edit3, FileText, Trash2 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import {
     Alert,
@@ -13,6 +13,7 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+import { useTheme } from '../constants/theme';
 import { CreditCard, Payment } from '../types/transaction';
 
 interface PaymentManagerProps {
@@ -52,10 +53,12 @@ export function PaymentManager({ payments, creditCards, onAdd, onUpdate, onDelet
     const [showDatePicker, setShowDatePicker] = useState(false);
     const [category, setCategory] = useState(categories[0]);
     const [cardId, setCardId] = useState<string | undefined>(undefined);
+    const [isRecurring, setIsRecurring] = useState(false);
+    const [installments, setInstallments] = useState('1');
+    const theme = useTheme();
 
     const filteredPayments = useMemo(() => {
         let filtered = payments.filter(p => {
-            // Parse date manually to avoid timezone issues (YYYY-MM-DD)
             const [year, month] = p.date.split('-').map(Number);
             return (month - 1) === selectedMonth && year === selectedYear;
         });
@@ -82,6 +85,8 @@ export function PaymentManager({ payments, creditCards, onAdd, onUpdate, onDelet
             setDueDate(new Date(payment.date));
             setCategory(payment.category);
             setCardId(payment.cardId);
+            setIsRecurring(payment.isRecurring || false);
+            setInstallments('1');
         } else {
             setEditingPayment(null);
             setDescription('');
@@ -89,6 +94,8 @@ export function PaymentManager({ payments, creditCards, onAdd, onUpdate, onDelet
             setDueDate(new Date());
             setCategory(categories[0]);
             setCardId(undefined);
+            setIsRecurring(false);
+            setInstallments('1');
         }
         setModalVisible(true);
     };
@@ -115,18 +122,38 @@ export function PaymentManager({ payments, creditCards, onAdd, onUpdate, onDelet
                 date: dueDateStr,
                 category,
                 cardId,
+                isRecurring: isRecurring,
             });
         } else {
-            onAdd({
-                description,
-                amount: amountNum,
-                date: dueDateStr,
-                category,
-                cardId,
-                type: 'saida',
-                isPaid: false,
-                isRecurring: false,
-            });
+            const numInstallments = parseInt(installments) || 1;
+            if (numInstallments > 1) {
+                const [year, month, day] = dueDateStr.split('-').map(Number);
+                for (let i = 1; i <= numInstallments; i++) {
+                    const instDate = new Date(year, (month - 1) + (i - 1), day);
+                    const instDateStr = instDate.toISOString().split('T')[0];
+                    onAdd({
+                        description: `${description} (${i}/${numInstallments})`,
+                        amount: amountNum,
+                        date: instDateStr,
+                        category,
+                        cardId,
+                        type: 'saida',
+                        isPaid: false,
+                        isRecurring: isRecurring,
+                    });
+                }
+            } else {
+                onAdd({
+                    description,
+                    amount: amountNum,
+                    date: dueDateStr,
+                    category,
+                    cardId,
+                    type: 'saida',
+                    isPaid: false,
+                    isRecurring: isRecurring,
+                });
+            }
         }
 
         setModalVisible(false);
@@ -140,6 +167,8 @@ export function PaymentManager({ payments, creditCards, onAdd, onUpdate, onDelet
         setCategory(categories[0]);
         setCardId(undefined);
         setEditingPayment(null);
+        setIsRecurring(false);
+        setInstallments('1');
     };
 
     const handleDelete = (id: string, desc: string) => {
@@ -179,57 +208,55 @@ export function PaymentManager({ payments, creditCards, onAdd, onUpdate, onDelet
         .reduce((sum, p) => sum + p.amount, 0);
 
     return (
-        <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
+        <ScrollView style={[styles.container, { backgroundColor: theme.background }]} contentContainerStyle={styles.contentContainer}>
             {/* Header */}
             <View style={styles.header}>
                 <View style={styles.headerTop}>
-                    <FileText size={28} color="#8262F4" />
-                    <Text style={styles.headerTitle}>Pagamentos</Text>
+                    <FileText size={28} color={theme.primary} />
+                    <Text style={[styles.headerTitle, { color: theme.text }]}>Pagamentos</Text>
                 </View>
                 <TouchableOpacity
-                    style={styles.monthSelector}
+                    style={[styles.monthSelector, { backgroundColor: theme.backgroundTertiary }]}
                     activeOpacity={0.7}
                     onPress={() => setMonthPickerVisible(true)}
                 >
-                    <Text style={styles.monthText}>{months[selectedMonth]} {selectedYear}</Text>
-                    <ChevronDown size={20} color="#6b7280" />
+                    <Text style={[styles.monthText, { color: theme.textSecondary }]}>{months[selectedMonth]} {selectedYear}</Text>
+                    <ChevronDown size={20} color={theme.textTertiary} />
                 </TouchableOpacity>
             </View>
 
             {/* Summary */}
-            <View style={styles.summaryCard}>
+            <View style={[styles.summaryCard, { backgroundColor: theme.primary }]}>
                 <Text style={styles.summaryLabel}>Total a pagar</Text>
                 <Text style={styles.summaryAmount}>R$ {totalUnpaid.toFixed(2).replace('.', ',')}</Text>
             </View>
 
-
-
             {/* Filter Buttons */}
             <View style={styles.filterContainer}>
                 <TouchableOpacity
-                    style={[styles.filterButton, filter === 'all' && styles.filterButtonActive]}
+                    style={[styles.filterButton, { backgroundColor: filter === 'all' ? theme.primary : theme.backgroundTertiary }]}
                     onPress={() => setFilter('all')}
                     activeOpacity={0.7}
                 >
-                    <Text style={[styles.filterButtonText, filter === 'all' && styles.filterButtonTextActive]}>
+                    <Text style={[styles.filterButtonText, { color: filter === 'all' ? '#fff' : theme.textSecondary }]}>
                         Todas
                     </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                    style={[styles.filterButton, filter === 'unpaid' && styles.filterButtonActive]}
+                    style={[styles.filterButton, { backgroundColor: filter === 'unpaid' ? theme.primary : theme.backgroundTertiary }]}
                     onPress={() => setFilter('unpaid')}
                     activeOpacity={0.7}
                 >
-                    <Text style={[styles.filterButtonText, filter === 'unpaid' && styles.filterButtonTextActive]}>
+                    <Text style={[styles.filterButtonText, { color: filter === 'unpaid' ? '#fff' : theme.textSecondary }]}>
                         Não Pagas
                     </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                    style={[styles.filterButton, filter === 'paid' && styles.filterButtonActive]}
+                    style={[styles.filterButton, { backgroundColor: filter === 'paid' ? theme.primary : theme.backgroundTertiary }]}
                     onPress={() => setFilter('paid')}
                     activeOpacity={0.7}
                 >
-                    <Text style={[styles.filterButtonText, filter === 'paid' && styles.filterButtonTextActive]}>
+                    <Text style={[styles.filterButtonText, { color: filter === 'paid' ? '#fff' : theme.textSecondary }]}>
                         Pagas
                     </Text>
                 </TouchableOpacity>
@@ -237,24 +264,24 @@ export function PaymentManager({ payments, creditCards, onAdd, onUpdate, onDelet
 
             {/* Payments List */}
             {filteredPayments.length === 0 ? (
-                <View style={styles.emptyCard}>
-                    <Text style={styles.emptyText}>Nenhum pagamento encontrado</Text>
+                <View style={[styles.emptyCard, { backgroundColor: theme.card, shadowColor: theme.shadowColor }]}>
+                    <Text style={[styles.emptyText, { color: theme.textMuted }]}>Nenhum pagamento encontrado</Text>
                 </View>
             ) : (
                 <View style={styles.paymentsList}>
                     {filteredPayments.map((payment) => {
                         const overdue = isOverdue(payment.date, payment.isPaid);
                         return (
-                            <View key={payment.id} style={styles.paymentItem}>
+                            <View key={payment.id} style={[styles.paymentItem, { backgroundColor: theme.card, shadowColor: theme.shadowColor }]}>
                                 <TouchableOpacity
                                     onPress={() => onToggleStatus(payment.id)}
                                     style={styles.checkboxContainer}
                                     activeOpacity={0.7}
                                 >
                                     {payment.isPaid ? (
-                                        <CheckCircle size={24} color="#10b981" />
+                                        <CheckCircle size={24} color={theme.success} />
                                     ) : (
-                                        <Circle size={24} color="#9ca3af" />
+                                        <Circle size={24} color={theme.textMuted} />
                                     )}
                                 </TouchableOpacity>
 
@@ -262,18 +289,20 @@ export function PaymentManager({ payments, creditCards, onAdd, onUpdate, onDelet
                                     <View style={styles.paymentHeader}>
                                         <Text style={[
                                             styles.paymentDescription,
-                                            payment.isPaid && styles.paymentDescriptionPaid
+                                            { color: theme.text },
+                                            payment.isPaid && { textDecorationLine: 'line-through', color: theme.textMuted }
                                         ]}>
                                             {payment.description}
                                         </Text>
                                         {overdue && (
-                                            <AlertCircle size={16} color="#ef4444" />
+                                            <AlertCircle size={16} color={theme.danger} />
                                         )}
                                     </View>
-                                    <Text style={styles.paymentCategory}>{payment.category}</Text>
+                                    <Text style={[styles.paymentCategory, { color: theme.textTertiary }]}>{payment.category}</Text>
                                     <Text style={[
                                         styles.paymentDueDate,
-                                        overdue && styles.paymentOverdue
+                                        { color: theme.textTertiary },
+                                        overdue && { color: theme.danger, fontWeight: '600' }
                                     ]}>
                                         Vencimento: {formatDate(payment.date)}
                                     </Text>
@@ -282,17 +311,29 @@ export function PaymentManager({ payments, creditCards, onAdd, onUpdate, onDelet
                                 <View style={styles.paymentRight}>
                                     <Text style={[
                                         styles.paymentAmount,
-                                        payment.isPaid && styles.paymentAmountPaid
+                                        { color: theme.text },
+                                        payment.isPaid && { color: theme.textMuted }
                                     ]}>
                                         R$ {payment.amount.toFixed(2).replace('.', ',')}
                                     </Text>
-                                    <TouchableOpacity
-                                        onPress={() => handleDelete(payment.id, payment.description)}
-                                        style={styles.deleteButton}
-                                        activeOpacity={0.7}
-                                    >
-                                        <Trash2 size={16} color="#ef4444" />
-                                    </TouchableOpacity>
+                                    <View style={styles.actionButtons}>
+                                        {!payment.isPaid && (
+                                            <TouchableOpacity
+                                                onPress={() => handleOpenModal(payment)}
+                                                style={styles.editButton}
+                                                activeOpacity={0.7}
+                                            >
+                                                <Edit3 size={16} color={theme.primary} />
+                                            </TouchableOpacity>
+                                        )}
+                                        <TouchableOpacity
+                                            onPress={() => handleDelete(payment.id, payment.description)}
+                                            style={styles.deleteButton}
+                                            activeOpacity={0.7}
+                                        >
+                                            <Trash2 size={16} color={theme.danger} />
+                                        </TouchableOpacity>
+                                    </View>
                                 </View>
                             </View>
                         );
@@ -309,44 +350,44 @@ export function PaymentManager({ payments, creditCards, onAdd, onUpdate, onDelet
             >
                 <KeyboardAvoidingView
                     behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                    style={styles.modalOverlay}
+                    style={[styles.modalOverlay, { backgroundColor: theme.modalOverlay }]}
                 >
-                    <View style={styles.modalContent}>
-                        <Text style={styles.modalTitle}>
+                    <View style={[styles.modalContent, { backgroundColor: theme.modalBg }]}>
+                        <Text style={[styles.modalTitle, { color: theme.text }]}>
                             {editingPayment ? 'Editar Pagamento' : 'Novo Pagamento'}
                         </Text>
 
                         <View style={styles.inputGroup}>
-                            <Text style={styles.inputLabel}>Descrição</Text>
+                            <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>Descrição</Text>
                             <TextInput
-                                style={styles.input}
+                                style={[styles.input, { backgroundColor: theme.inputBg, borderColor: theme.inputBorder, color: theme.inputText }]}
                                 placeholder="Ex: Conta de luz"
                                 value={description}
                                 onChangeText={setDescription}
-                                placeholderTextColor="#9ca3af"
+                                placeholderTextColor={theme.textMuted}
                             />
                         </View>
 
                         <View style={styles.inputGroup}>
-                            <Text style={styles.inputLabel}>Valor</Text>
+                            <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>Valor</Text>
                             <TextInput
-                                style={styles.input}
+                                style={[styles.input, { backgroundColor: theme.inputBg, borderColor: theme.inputBorder, color: theme.inputText }]}
                                 placeholder="0.00"
                                 value={amount}
                                 onChangeText={setAmount}
                                 keyboardType="decimal-pad"
-                                placeholderTextColor="#9ca3af"
+                                placeholderTextColor={theme.textMuted}
                             />
                         </View>
 
                         <View style={styles.inputGroup}>
-                            <Text style={styles.inputLabel}>Data de Vencimento</Text>
+                            <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>Data de Vencimento</Text>
                             <TouchableOpacity
-                                style={styles.input}
+                                style={[styles.input, { backgroundColor: theme.inputBg, borderColor: theme.inputBorder }]}
                                 onPress={() => setShowDatePicker(true)}
                                 activeOpacity={0.7}
                             >
-                                <Text style={styles.dateText}>{formatDateForDisplay(dueDate)}</Text>
+                                <Text style={[styles.dateText, { color: theme.inputText }]}>{formatDateForDisplay(dueDate)}</Text>
                             </TouchableOpacity>
                             {showDatePicker && (
                                 <DateTimePicker
@@ -363,22 +404,36 @@ export function PaymentManager({ payments, creditCards, onAdd, onUpdate, onDelet
                             )}
                         </View>
 
+                        {!editingPayment && (
+                            <View style={styles.inputGroup}>
+                                <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>Número de Parcelas (Opcional)</Text>
+                                <TextInput
+                                    style={[styles.input, { backgroundColor: theme.inputBg, borderColor: theme.inputBorder, color: theme.inputText }]}
+                                    placeholder="Ex: 1"
+                                    value={installments}
+                                    onChangeText={setInstallments}
+                                    keyboardType="number-pad"
+                                    placeholderTextColor={theme.textMuted}
+                                />
+                            </View>
+                        )}
+
                         <View style={styles.inputGroup}>
-                            <Text style={styles.inputLabel}>Categoria</Text>
+                            <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>Categoria</Text>
                             <View style={styles.categoryContainer}>
                                 {categories.map((cat) => (
                                     <TouchableOpacity
                                         key={cat}
                                         style={[
                                             styles.categoryButton,
-                                            category === cat && styles.categoryButtonActive
+                                            { backgroundColor: category === cat ? theme.primary : theme.backgroundTertiary }
                                         ]}
                                         onPress={() => setCategory(cat)}
                                         activeOpacity={0.7}
                                     >
                                         <Text style={[
                                             styles.categoryButtonText,
-                                            category === cat && styles.categoryButtonTextActive
+                                            { color: category === cat ? '#fff' : theme.textSecondary }
                                         ]}>
                                             {cat}
                                         </Text>
@@ -390,19 +445,19 @@ export function PaymentManager({ payments, creditCards, onAdd, onUpdate, onDelet
                         {/* Credit Card Selection */}
                         {creditCards.length > 0 && (
                             <View style={styles.inputGroup}>
-                                <Text style={styles.inputLabel}>Cartão de Crédito (Opcional)</Text>
+                                <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>Cartão de Crédito (Opcional)</Text>
                                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }}>
                                     <TouchableOpacity
                                         style={[
                                             styles.cardChip,
-                                            !cardId && styles.cardChipActive
+                                            { backgroundColor: !cardId ? theme.primary : theme.backgroundTertiary }
                                         ]}
                                         onPress={() => setCardId(undefined)}
                                         activeOpacity={0.7}
                                     >
                                         <Text style={[
                                             styles.cardChipText,
-                                            !cardId && styles.cardChipTextActive
+                                            { color: !cardId ? '#fff' : theme.textSecondary }
                                         ]}>
                                             Nenhum
                                         </Text>
@@ -412,14 +467,14 @@ export function PaymentManager({ payments, creditCards, onAdd, onUpdate, onDelet
                                             key={card.id}
                                             style={[
                                                 styles.cardChip,
-                                                cardId === card.id && styles.cardChipActive
+                                                { backgroundColor: cardId === card.id ? theme.primary : theme.backgroundTertiary }
                                             ]}
                                             onPress={() => setCardId(card.id)}
                                             activeOpacity={0.7}
                                         >
                                             <Text style={[
                                                 styles.cardChipText,
-                                                cardId === card.id && styles.cardChipTextActive
+                                                { color: cardId === card.id ? '#fff' : theme.textSecondary }
                                             ]}>
                                                 {card.name}
                                             </Text>
@@ -429,19 +484,37 @@ export function PaymentManager({ payments, creditCards, onAdd, onUpdate, onDelet
                             </View>
                         )}
 
+                        {/* Recurrent Status */}
+                        <TouchableOpacity
+                            style={[styles.paidContainer, { backgroundColor: theme.recurringBg, borderColor: theme.recurringBorder, marginTop: 8 }]}
+                            onPress={() => setIsRecurring(!isRecurring)}
+                            activeOpacity={0.7}
+                        >
+                            <View style={[
+                                styles.checkbox,
+                                { borderColor: theme.warning },
+                                isRecurring && { backgroundColor: theme.warning }
+                            ]}>
+                                {isRecurring && <View style={styles.checkboxInner} />}
+                            </View>
+                            <Text style={[styles.paidLabel, { color: theme.textSecondary }]}>
+                                Recorrente
+                            </Text>
+                        </TouchableOpacity>
+
                         <View style={styles.modalButtons}>
                             <TouchableOpacity
-                                style={[styles.modalButton, styles.cancelButton]}
+                                style={[styles.modalButton, { backgroundColor: theme.cancelBtnBg }]}
                                 onPress={() => {
                                     setModalVisible(false);
                                     resetForm();
                                 }}
                                 activeOpacity={0.7}
                             >
-                                <Text style={styles.cancelButtonText}>Cancelar</Text>
+                                <Text style={[styles.cancelButtonText, { color: theme.cancelBtnText }]}>Cancelar</Text>
                             </TouchableOpacity>
                             <TouchableOpacity
-                                style={[styles.modalButton, styles.saveButton]}
+                                style={[styles.modalButton, { backgroundColor: theme.primary }]}
                                 onPress={handleSave}
                                 activeOpacity={0.7}
                             >
@@ -459,47 +532,45 @@ export function PaymentManager({ payments, creditCards, onAdd, onUpdate, onDelet
                 animationType="slide"
                 onRequestClose={() => setMonthPickerVisible(false)}
             >
-                <View style={styles.modalOverlay}>
-                    <View style={styles.modalContent}>
-                        <Text style={styles.modalTitle}>Selecionar Mês</Text>
+                <View style={[styles.modalOverlay, { backgroundColor: theme.modalOverlay }]}>
+                    <View style={[styles.modalContent, { backgroundColor: theme.modalBg }]}>
+                        <Text style={[styles.modalTitle, { color: theme.text }]}>Selecionar Mês</Text>
                         <ScrollView style={styles.monthList}>
                             {(() => {
-                                // Get unique years/months from payments
                                 const availableDates = payments.reduce((acc, p) => {
                                     const [year, month] = p.date.split('-').map(Number);
                                     const key = `${year}`;
                                     if (!acc[key]) acc[key] = new Set<number>();
-                                    acc[key].add(month - 1); // Store 0-indexed month
+                                    acc[key].add(month - 1);
                                     return acc;
                                 }, {} as Record<string, Set<number>>);
 
-                                // Ensure current month/year is always available
                                 const currentY = new Date().getFullYear();
                                 const currentM = new Date().getMonth();
                                 if (!availableDates[currentY]) availableDates[currentY] = new Set<number>();
                                 availableDates[currentY].add(currentM);
 
-                                // Sort years descending
                                 const years = Object.keys(availableDates).map(Number).sort((a, b) => b - a);
 
                                 return years.map(year => (
                                     <View key={year}>
-                                        <Text style={styles.yearLabel}>{year}</Text>
+                                        <Text style={[styles.yearLabel, { color: theme.text }]}>{year}</Text>
                                         {Array.from(availableDates[year])
-                                            .sort((a, b) => a - b) // Sort months ascending
+                                            .sort((a, b) => a - b)
                                             .map(monthIndex => (
                                                 <TouchableOpacity
                                                     key={`${year}-${monthIndex}`}
                                                     style={[
                                                         styles.monthOption,
-                                                        selectedMonth === monthIndex && selectedYear === year && styles.monthOptionSelected
+                                                        selectedMonth === monthIndex && selectedYear === year && { backgroundColor: theme.primary }
                                                     ]}
                                                     onPress={() => handleMonthSelect(monthIndex, year)}
                                                     activeOpacity={0.7}
                                                 >
                                                     <Text style={[
                                                         styles.monthOptionText,
-                                                        selectedMonth === monthIndex && selectedYear === year && styles.monthOptionTextSelected
+                                                        { color: theme.textSecondary },
+                                                        selectedMonth === monthIndex && selectedYear === year && { color: '#fff', fontWeight: '600' }
                                                     ]}>
                                                         {months[monthIndex]}
                                                     </Text>
@@ -510,7 +581,7 @@ export function PaymentManager({ payments, creditCards, onAdd, onUpdate, onDelet
                             })()}
                         </ScrollView>
                         <TouchableOpacity
-                            style={styles.closeButton}
+                            style={[styles.closeButton, { backgroundColor: theme.primary }]}
                             onPress={() => setMonthPickerVisible(false)}
                             activeOpacity={0.7}
                         >
@@ -526,7 +597,6 @@ export function PaymentManager({ payments, creditCards, onAdd, onUpdate, onDelet
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#ffffff',
     },
     contentContainer: {
         padding: 20,
@@ -545,7 +615,6 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 8,
-        backgroundColor: '#f3f4f6',
         paddingVertical: 8,
         paddingHorizontal: 12,
         borderRadius: 8,
@@ -554,19 +623,12 @@ const styles = StyleSheet.create({
     monthText: {
         fontSize: 14,
         fontWeight: '600',
-        color: '#374151',
     },
     headerTitle: {
         fontSize: 28,
         fontWeight: 'bold',
-        color: '#1f2937',
-    },
-    headerSubtitle: {
-        fontSize: 14,
-        color: '#6b7280',
     },
     summaryCard: {
-        backgroundColor: '#8262F4',
         borderRadius: 12,
         padding: 16,
         marginBottom: 16,
@@ -582,21 +644,6 @@ const styles = StyleSheet.create({
         fontWeight: 'bold',
         color: '#fff',
     },
-    addButton: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: '#8262F4',
-        padding: 16,
-        borderRadius: 12,
-        marginBottom: 16,
-        gap: 8,
-    },
-    addButtonText: {
-        color: '#fff',
-        fontSize: 16,
-        fontWeight: '600',
-    },
     filterContainer: {
         flexDirection: 'row',
         gap: 8,
@@ -607,26 +654,16 @@ const styles = StyleSheet.create({
         paddingVertical: 10,
         paddingHorizontal: 12,
         borderRadius: 12,
-        backgroundColor: '#f3f4f6',
         alignItems: 'center',
-    },
-    filterButtonActive: {
-        backgroundColor: '#8262F4',
     },
     filterButtonText: {
         fontSize: 14,
         fontWeight: '600',
-        color: '#374151',
-    },
-    filterButtonTextActive: {
-        color: '#fff',
     },
     emptyCard: {
-        backgroundColor: '#fff',
         borderRadius: 16,
         padding: 48,
         alignItems: 'center',
-        shadowColor: '#000',
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.1,
         shadowRadius: 8,
@@ -634,7 +671,6 @@ const styles = StyleSheet.create({
     },
     emptyText: {
         fontSize: 16,
-        color: '#9ca3af',
     },
     paymentsList: {
         gap: 12,
@@ -642,10 +678,8 @@ const styles = StyleSheet.create({
     paymentItem: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: '#fff',
         borderRadius: 12,
         padding: 16,
-        shadowColor: '#000',
         shadowOffset: { width: 0, height: 1 },
         shadowOpacity: 0.05,
         shadowRadius: 4,
@@ -666,24 +700,13 @@ const styles = StyleSheet.create({
     paymentDescription: {
         fontSize: 16,
         fontWeight: '600',
-        color: '#1f2937',
-    },
-    paymentDescriptionPaid: {
-        textDecorationLine: 'line-through',
-        color: '#9ca3af',
     },
     paymentCategory: {
         fontSize: 14,
-        color: '#6b7280',
         marginBottom: 2,
     },
     paymentDueDate: {
         fontSize: 12,
-        color: '#6b7280',
-    },
-    paymentOverdue: {
-        color: '#ef4444',
-        fontWeight: '600',
     },
     paymentRight: {
         alignItems: 'flex-end',
@@ -692,23 +715,25 @@ const styles = StyleSheet.create({
     paymentAmount: {
         fontSize: 16,
         fontWeight: 'bold',
-        color: '#1f2937',
     },
-    paymentAmountPaid: {
-        color: '#9ca3af',
+    actionButtons: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+    },
+    editButton: {
+        padding: 4,
     },
     deleteButton: {
         padding: 4,
     },
     modalOverlay: {
         flex: 1,
-        backgroundColor: 'rgba(0, 0, 0, 0.5)',
         justifyContent: 'center',
         alignItems: 'center',
         padding: 20,
     },
     modalContent: {
-        backgroundColor: '#fff',
         borderRadius: 16,
         padding: 24,
         width: '100%',
@@ -718,7 +743,6 @@ const styles = StyleSheet.create({
     modalTitle: {
         fontSize: 20,
         fontWeight: 'bold',
-        color: '#1f2937',
         marginBottom: 20,
     },
     inputGroup: {
@@ -727,17 +751,13 @@ const styles = StyleSheet.create({
     inputLabel: {
         fontSize: 14,
         fontWeight: '600',
-        color: '#374151',
         marginBottom: 8,
     },
     input: {
         borderWidth: 1,
-        borderColor: '#e5e7eb',
         borderRadius: 12,
         padding: 16,
         fontSize: 16,
-        color: '#1f2937',
-        backgroundColor: '#f9fafb',
     },
     categoryContainer: {
         flexDirection: 'row',
@@ -748,17 +768,9 @@ const styles = StyleSheet.create({
         paddingVertical: 8,
         paddingHorizontal: 12,
         borderRadius: 8,
-        backgroundColor: '#f3f4f6',
-    },
-    categoryButtonActive: {
-        backgroundColor: '#8262F4',
     },
     categoryButtonText: {
         fontSize: 14,
-        color: '#374151',
-    },
-    categoryButtonTextActive: {
-        color: '#fff',
     },
     modalButtons: {
         flexDirection: 'row',
@@ -771,16 +783,9 @@ const styles = StyleSheet.create({
         borderRadius: 8,
         alignItems: 'center',
     },
-    cancelButton: {
-        backgroundColor: '#f3f4f6',
-    },
     cancelButtonText: {
-        color: '#374151',
         fontSize: 16,
         fontWeight: '600',
-    },
-    saveButton: {
-        backgroundColor: '#8262F4',
     },
     saveButtonText: {
         color: '#fff',
@@ -789,34 +794,23 @@ const styles = StyleSheet.create({
     },
     dateText: {
         fontSize: 16,
-        color: '#1f2937',
     },
     cardChip: {
         paddingHorizontal: 16,
         paddingVertical: 8,
         borderRadius: 20,
-        backgroundColor: '#f3f4f6',
         marginRight: 8,
-    },
-    cardChipActive: {
-        backgroundColor: '#8262F4',
     },
     cardChipText: {
         fontSize: 14,
         fontWeight: '500',
-        color: '#4b5563',
     },
-    cardChipTextActive: {
-        color: '#fff',
-    },
-
     monthList: {
         maxHeight: 400,
     },
     yearLabel: {
         fontSize: 18,
         fontWeight: 'bold',
-        color: '#1f2937',
         marginTop: 16,
         marginBottom: 8,
     },
@@ -825,19 +819,10 @@ const styles = StyleSheet.create({
         borderRadius: 8,
         marginBottom: 4,
     },
-    monthOptionSelected: {
-        backgroundColor: '#8262F4',
-    },
     monthOptionText: {
         fontSize: 16,
-        color: '#374151',
-    },
-    monthOptionTextSelected: {
-        color: '#fff',
-        fontWeight: '600',
     },
     closeButton: {
-        backgroundColor: '#8262F4',
         padding: 14,
         borderRadius: 8,
         alignItems: 'center',
@@ -847,5 +832,33 @@ const styles = StyleSheet.create({
         color: '#fff',
         fontSize: 16,
         fontWeight: '600',
+    },
+    paidContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        padding: 12,
+        borderRadius: 8,
+        borderWidth: 1,
+        marginBottom: 16,
+    },
+    checkbox: {
+        width: 20,
+        height: 20,
+        borderRadius: 4,
+        borderWidth: 2,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    checkboxInner: {
+        width: 12,
+        height: 12,
+        borderRadius: 2,
+        backgroundColor: '#fff',
+    },
+    paidLabel: {
+        flex: 1,
+        fontSize: 14,
+        fontWeight: '500',
     },
 });

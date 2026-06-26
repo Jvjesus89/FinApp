@@ -1,6 +1,7 @@
 import { TrendingUp } from 'lucide-react-native';
 import { Dimensions, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LineChart, PieChart } from 'react-native-chart-kit';
+import { useTheme } from '../constants/theme';
 import { Transaction } from '../types/transaction';
 
 interface ChartsProps {
@@ -15,11 +16,10 @@ const screenWidth = Dimensions.get('window').width;
 export function Charts({ transactions, scrollEnabled = true, targetMonth, targetYear }: ChartsProps) {
   const currentMonth = targetMonth !== undefined ? targetMonth : new Date().getMonth();
   const currentYear = targetYear !== undefined ? targetYear : new Date().getFullYear();
+  const theme = useTheme();
 
   const monthlyTransactions = transactions.filter(t => {
-    // Parse date manually to avoid timezone issues (YYYY-MM-DD)
     const [year, month] = t.date.split('-').map(Number);
-    // Month in Date object is 0-indexed (0=Jan), but string is 1-indexed (01=Jan)
     return (month - 1) === currentMonth && year === currentYear;
   });
 
@@ -44,7 +44,6 @@ export function Charts({ transactions, scrollEnabled = true, targetMonth, target
     const year = date.getFullYear();
 
     const monthTransactions = transactions.filter(t => {
-      // Parse date manually to avoid timezone issues
       const [tYear, tMonth] = t.date.split('-').map(Number);
       return (tMonth - 1) === month && tYear === year;
     });
@@ -92,17 +91,17 @@ export function Charts({ transactions, scrollEnabled = true, targetMonth, target
     name: item.name,
     value: item.value,
     color: COLORS[index % COLORS.length],
-    legendFontColor: '#1f2937',
+    legendFontColor: theme.legendFontColor,
     legendFontSize: 12,
   }));
 
   const chartConfig = {
-    backgroundColor: '#ffffff',
-    backgroundGradientFrom: '#ffffff',
-    backgroundGradientTo: '#ffffff',
+    backgroundColor: theme.chartBg,
+    backgroundGradientFrom: theme.chartBg,
+    backgroundGradientTo: theme.chartBg,
     decimalPlaces: 2,
     color: (opacity = 1) => `rgba(16, 185, 129, ${opacity})`,
-    labelColor: (opacity = 1) => `rgba(0, 0, 0, ${opacity})`,
+    labelColor: theme.chartLabelColor,
     style: {
       borderRadius: 16,
     },
@@ -118,17 +117,17 @@ export function Charts({ transactions, scrollEnabled = true, targetMonth, target
   return (
     <Container style={styles.container} contentContainerStyle={scrollEnabled ? styles.contentContainer : undefined}>
       {/* Monthly Trend Chart */}
-      <View style={styles.chartCard}>
+      <View style={[styles.chartCard, { backgroundColor: theme.card, shadowColor: theme.shadowColor }]}>
         <View style={styles.chartHeader}>
-          <View style={styles.chartIconContainer}>
+          <View style={[styles.chartIconContainer, { backgroundColor: theme.chartIconBg }]}>
             <TrendingUp size={20} color="#2563eb" />
           </View>
-          <Text style={styles.chartTitle}>Tendência Mensal</Text>
+          <Text style={[styles.chartTitle, { color: theme.text }]}>Tendência Mensal</Text>
         </View>
         {monthlyTrend.length > 0 && monthlyTrend.some(item => item.Entradas > 0 || item.Saídas > 0) ? (
           <View>
             <View style={styles.chartRow}>
-              <Text style={styles.chartLabel}>Entradas</Text>
+              <Text style={[styles.chartLabel, { color: theme.success }]}>Entradas</Text>
               <LineChart
                 data={entradasData}
                 width={screenWidth - 64}
@@ -145,7 +144,7 @@ export function Charts({ transactions, scrollEnabled = true, targetMonth, target
               />
             </View>
             <View style={styles.chartRow}>
-              <Text style={[styles.chartLabel, { color: '#ef4444' }]}>Saídas</Text>
+              <Text style={[styles.chartLabel, { color: theme.danger }]}>Saídas</Text>
               <LineChart
                 data={saidasData}
                 width={screenWidth - 64}
@@ -167,19 +166,19 @@ export function Charts({ transactions, scrollEnabled = true, targetMonth, target
           </View>
         ) : (
           <View style={styles.emptyChart}>
-            <Text style={styles.emptyChartText}>Sem dados para exibir</Text>
+            <Text style={[styles.emptyChartText, { color: theme.textMuted }]}>Sem dados para exibir</Text>
           </View>
         )}
       </View>
 
       {/* Category Distribution */}
-      <View style={styles.chartCard}>
-        <Text style={styles.chartTitle}>Gastos por Categoria</Text>
-        <Text style={styles.chartSubtitle}>Mês Atual</Text>
+      <View style={[styles.chartCard, { backgroundColor: theme.card, shadowColor: theme.shadowColor }]}>
+        <Text style={[styles.chartTitle, { color: theme.text }]}>Gastos por Categoria</Text>
+        <Text style={[styles.chartSubtitle, { color: theme.textTertiary }]}>Mês Atual</Text>
 
         {categoryData.length === 0 ? (
           <View style={styles.emptyChart}>
-            <Text style={styles.emptyChartText}>Nenhuma despesa registrada este mês</Text>
+            <Text style={[styles.emptyChartText, { color: theme.textMuted }]}>Nenhuma despesa registrada este mês</Text>
           </View>
         ) : (
           <>
@@ -200,7 +199,7 @@ export function Charts({ transactions, scrollEnabled = true, targetMonth, target
               {categoryData.map((item, index) => {
                 const percentage = (item.value / totalGastos) * 100;
                 return (
-                  <View key={item.name} style={styles.categoryItem}>
+                  <View key={item.name} style={[styles.categoryItem, { backgroundColor: theme.backgroundSecondary }]}>
                     <View style={styles.categoryItemHeader}>
                       <View style={styles.categoryItemLeft}>
                         <View
@@ -209,13 +208,13 @@ export function Charts({ transactions, scrollEnabled = true, targetMonth, target
                             { backgroundColor: COLORS[index % COLORS.length] }
                           ]}
                         />
-                        <Text style={styles.categoryItemName}>{item.name}</Text>
+                        <Text style={[styles.categoryItemName, { color: theme.textSecondary }]}>{item.name}</Text>
                       </View>
-                      <Text style={styles.categoryItemValue}>
+                      <Text style={[styles.categoryItemValue, { color: theme.text }]}>
                         R$ {item.value.toFixed(2)}
                       </Text>
                     </View>
-                    <View style={styles.progressBarContainer}>
+                    <View style={[styles.progressBarContainer, { backgroundColor: theme.progressBarBg }]}>
                       <View
                         style={[
                           styles.progressBar,
@@ -226,7 +225,7 @@ export function Charts({ transactions, scrollEnabled = true, targetMonth, target
                         ]}
                       />
                     </View>
-                    <Text style={styles.categoryPercentage}>
+                    <Text style={[styles.categoryPercentage, { color: theme.textTertiary }]}>
                       {percentage.toFixed(1)}% do total
                     </Text>
                   </View>
@@ -249,11 +248,9 @@ const styles = StyleSheet.create({
     paddingBottom: 100,
   },
   chartCard: {
-    backgroundColor: '#fff',
     borderRadius: 24,
     padding: 20,
     marginBottom: 16,
-    shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 8,
@@ -269,18 +266,15 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 8,
-    backgroundColor: '#dbeafe',
     alignItems: 'center',
     justifyContent: 'center',
   },
   chartTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#1f2937',
   },
   chartSubtitle: {
     fontSize: 14,
-    color: '#6b7280',
     marginBottom: 16,
   },
   chart: {
@@ -293,14 +287,12 @@ const styles = StyleSheet.create({
   },
   emptyChartText: {
     fontSize: 16,
-    color: '#9ca3af',
   },
   categoryList: {
     marginTop: 16,
     gap: 8,
   },
   categoryItem: {
-    backgroundColor: '#f9fafb',
     borderRadius: 12,
     padding: 12,
   },
@@ -323,17 +315,14 @@ const styles = StyleSheet.create({
   categoryItemName: {
     fontSize: 14,
     fontWeight: '500',
-    color: '#374151',
   },
   categoryItemValue: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: '#1f2937',
   },
   progressBarContainer: {
     width: '100%',
     height: 8,
-    backgroundColor: '#e5e7eb',
     borderRadius: 4,
     marginBottom: 4,
   },
@@ -343,7 +332,6 @@ const styles = StyleSheet.create({
   },
   categoryPercentage: {
     fontSize: 12,
-    color: '#6b7280',
   },
   chartRow: {
     marginBottom: 16,
@@ -351,7 +339,6 @@ const styles = StyleSheet.create({
   chartLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#10b981',
     marginBottom: 8,
   },
 });

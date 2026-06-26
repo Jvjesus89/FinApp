@@ -143,6 +143,31 @@ export const databaseService = {
         }
     },
 
+    updateTransaction: async (transaction: Transaction, username: string) => {
+        const db = await getDatabase();
+
+        if (db) {
+            await db.runAsync(
+                'UPDATE financial_records SET description = ?, amount = ?, type = ?, category = ?, date = ?, isPaid = ?, isRecurring = ?, cardId = ? WHERE id = ? AND user = ?',
+                [transaction.description, transaction.amount, transaction.type, transaction.category, transaction.date, transaction.isPaid ? 1 : 0, transaction.isRecurring ? 1 : 0, transaction.cardId || null, transaction.id, username]
+            );
+        } else {
+            try {
+                const stored = await AsyncStorage.getItem(`financial_records_${username}`);
+                if (stored) {
+                    const records = JSON.parse(stored);
+                    const index = records.findIndex((t: any) => t.id === transaction.id);
+                    if (index !== -1) {
+                        records[index] = transaction;
+                        await AsyncStorage.setItem(`financial_records_${username}`, JSON.stringify(records));
+                    }
+                }
+            } catch (error) {
+                console.error('Erro ao atualizar transação:', error);
+            }
+        }
+    },
+
     // Credit Cards
     getCreditCards: async (username: string) => {
         const db = await getDatabase();

@@ -12,6 +12,7 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+import { useTheme } from '../constants/theme';
 import { Account } from '../types/transaction';
 
 interface CreditCardManagerProps {
@@ -28,6 +29,7 @@ export function CreditCardManager({ cards, accounts, onAdd, onUpdate, onDelete }
     const [cardName, setCardName] = useState('');
     const [dueDay, setDueDay] = useState('');
     const [accountId, setAccountId] = useState<string | undefined>(undefined);
+    const theme = useTheme();
 
     const handleOpenModal = (card?: any) => {
         if (card) {
@@ -81,21 +83,21 @@ export function CreditCardManager({ cards, accounts, onAdd, onUpdate, onDelete }
     };
 
     return (
-        <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
+        <ScrollView style={[styles.container, { backgroundColor: theme.background }]} contentContainerStyle={styles.contentContainer}>
             {/* Header */}
             <View style={styles.header}>
                 <View style={styles.headerTop}>
-                    <CreditCard size={28} color="#8262F4" />
-                    <Text style={styles.headerTitle}>Meus Cartões</Text>
+                    <CreditCard size={28} color={theme.primary} />
+                    <Text style={[styles.headerTitle, { color: theme.text }]}>Meus Cartões</Text>
                 </View>
-                <Text style={styles.headerSubtitle}>
+                <Text style={[styles.headerSubtitle, { color: theme.textTertiary }]}>
                     Gerencie seus cartões de crédito
                 </Text>
             </View>
 
             {/* Add Button */}
             <TouchableOpacity
-                style={styles.addButton}
+                style={[styles.addButton, { backgroundColor: theme.primary }]}
                 onPress={() => handleOpenModal()}
                 activeOpacity={0.7}
             >
@@ -105,19 +107,19 @@ export function CreditCardManager({ cards, accounts, onAdd, onUpdate, onDelete }
 
             {/* Cards List */}
             {cards.length === 0 ? (
-                <View style={styles.emptyCard}>
-                    <Text style={styles.emptyText}>Nenhum cartão cadastrado</Text>
+                <View style={[styles.emptyCard, { backgroundColor: theme.card, shadowColor: theme.shadowColor }]}>
+                    <Text style={[styles.emptyText, { color: theme.textMuted }]}>Nenhum cartão cadastrado</Text>
                 </View>
             ) : (
                 <View style={styles.cardsList}>
                     {cards.map((card) => (
-                        <View key={card.id} style={styles.cardItem}>
-                            <View style={styles.cardIcon}>
-                                <CreditCard size={24} color="#8262F4" />
+                        <View key={card.id} style={[styles.cardItem, { backgroundColor: theme.card, shadowColor: theme.shadowColor, borderColor: theme.cardBorder }]}>
+                            <View style={[styles.cardIcon, { backgroundColor: theme.primaryLight }]}>
+                                <CreditCard size={24} color={theme.primary} />
                             </View>
                             <View style={styles.cardInfo}>
-                                <Text style={styles.cardName}>{card.name}</Text>
-                                <Text style={styles.cardDueDay}>
+                                <Text style={[styles.cardName, { color: theme.text }]}>{card.name}</Text>
+                                <Text style={[styles.cardDueDay, { color: theme.textTertiary }]}>
                                     Vencimento: dia {card.dueDay}
                                 </Text>
                             </View>
@@ -127,14 +129,14 @@ export function CreditCardManager({ cards, accounts, onAdd, onUpdate, onDelete }
                                     style={styles.actionButton}
                                     activeOpacity={0.7}
                                 >
-                                    <Edit size={18} color="#8262F4" />
+                                    <Edit size={18} color={theme.primary} />
                                 </TouchableOpacity>
                                 <TouchableOpacity
                                     onPress={() => handleDelete(card.id, card.name)}
                                     style={styles.actionButton}
                                     activeOpacity={0.7}
                                 >
-                                    <Trash2 size={18} color="#ef4444" />
+                                    <Trash2 size={18} color={theme.danger} />
                                 </TouchableOpacity>
                             </View>
                         </View>
@@ -151,53 +153,53 @@ export function CreditCardManager({ cards, accounts, onAdd, onUpdate, onDelete }
             >
                 <KeyboardAvoidingView
                     behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                    style={styles.modalOverlay}
+                    style={[styles.modalOverlay, { backgroundColor: theme.modalOverlay }]}
                 >
-                    <View style={styles.modalContent}>
-                        <Text style={styles.modalTitle}>
+                    <View style={[styles.modalContent, { backgroundColor: theme.modalBg }]}>
+                        <Text style={[styles.modalTitle, { color: theme.text }]}>
                             {editingCard ? 'Editar Cartão' : 'Novo Cartão'}
                         </Text>
 
                         <View style={styles.inputGroup}>
-                            <Text style={styles.inputLabel}>Nome do Cartão</Text>
+                            <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>Nome do Cartão</Text>
                             <TextInput
-                                style={styles.input}
+                                style={[styles.input, { backgroundColor: theme.inputBg, borderColor: theme.inputBorder, color: theme.inputText }]}
                                 placeholder="Ex: Nubank, Itaú..."
                                 value={cardName}
                                 onChangeText={setCardName}
-                                placeholderTextColor="#9ca3af"
+                                placeholderTextColor={theme.textMuted}
                             />
                         </View>
 
                         <View style={styles.inputGroup}>
-                            <Text style={styles.inputLabel}>Dia do Vencimento</Text>
+                            <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>Dia do Vencimento</Text>
                             <TextInput
-                                style={styles.input}
+                                style={[styles.input, { backgroundColor: theme.inputBg, borderColor: theme.inputBorder, color: theme.inputText }]}
                                 placeholder="1-31"
                                 value={dueDay}
                                 onChangeText={setDueDay}
                                 keyboardType="number-pad"
                                 maxLength={2}
-                                placeholderTextColor="#9ca3af"
+                                placeholderTextColor={theme.textMuted}
                             />
                         </View>
 
                         {/* Account Selection */}
                         {accounts.length > 0 && (
                             <View style={styles.inputGroup}>
-                                <Text style={styles.inputLabel}>Conta Vinculada (Opcional)</Text>
+                                <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>Conta Vinculada (Opcional)</Text>
                                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }}>
                                     <TouchableOpacity
                                         style={[
                                             styles.accountChip,
-                                            !accountId && styles.accountChipActive
+                                            { backgroundColor: !accountId ? theme.primary : theme.backgroundTertiary }
                                         ]}
                                         onPress={() => setAccountId(undefined)}
                                         activeOpacity={0.7}
                                     >
                                         <Text style={[
                                             styles.accountChipText,
-                                            !accountId && styles.accountChipTextActive
+                                            { color: !accountId ? '#fff' : theme.textSecondary }
                                         ]}>
                                             Nenhuma
                                         </Text>
@@ -207,14 +209,14 @@ export function CreditCardManager({ cards, accounts, onAdd, onUpdate, onDelete }
                                             key={account.id}
                                             style={[
                                                 styles.accountChip,
-                                                accountId === account.id && styles.accountChipActive
+                                                { backgroundColor: accountId === account.id ? theme.primary : theme.backgroundTertiary }
                                             ]}
                                             onPress={() => setAccountId(account.id)}
                                             activeOpacity={0.7}
                                         >
                                             <Text style={[
                                                 styles.accountChipText,
-                                                accountId === account.id && styles.accountChipTextActive
+                                                { color: accountId === account.id ? '#fff' : theme.textSecondary }
                                             ]}>
                                                 {account.name}
                                             </Text>
@@ -226,14 +228,14 @@ export function CreditCardManager({ cards, accounts, onAdd, onUpdate, onDelete }
 
                         <View style={styles.modalButtons}>
                             <TouchableOpacity
-                                style={[styles.modalButton, styles.cancelButton]}
+                                style={[styles.modalButton, { backgroundColor: theme.cancelBtnBg }]}
                                 onPress={() => setModalVisible(false)}
                                 activeOpacity={0.7}
                             >
-                                <Text style={styles.cancelButtonText}>Cancelar</Text>
+                                <Text style={[styles.cancelButtonText, { color: theme.cancelBtnText }]}>Cancelar</Text>
                             </TouchableOpacity>
                             <TouchableOpacity
-                                style={[styles.modalButton, styles.saveButton]}
+                                style={[styles.modalButton, { backgroundColor: theme.primary }]}
                                 onPress={handleSave}
                                 activeOpacity={0.7}
                             >
@@ -250,7 +252,6 @@ export function CreditCardManager({ cards, accounts, onAdd, onUpdate, onDelete }
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#ffffff',
     },
     contentContainer: {
         padding: 20,
@@ -268,17 +269,14 @@ const styles = StyleSheet.create({
     headerTitle: {
         fontSize: 28,
         fontWeight: 'bold',
-        color: '#1f2937',
     },
     headerSubtitle: {
         fontSize: 14,
-        color: '#6b7280',
     },
     addButton: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: '#8262F4',
         padding: 16,
         borderRadius: 12,
         marginBottom: 24,
@@ -290,11 +288,9 @@ const styles = StyleSheet.create({
         fontWeight: '600',
     },
     emptyCard: {
-        backgroundColor: '#fff',
         borderRadius: 16,
         padding: 48,
         alignItems: 'center',
-        shadowColor: '#000',
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.1,
         shadowRadius: 8,
@@ -302,7 +298,6 @@ const styles = StyleSheet.create({
     },
     emptyText: {
         fontSize: 16,
-        color: '#9ca3af',
     },
     cardsList: {
         gap: 12,
@@ -310,22 +305,18 @@ const styles = StyleSheet.create({
     cardItem: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: '#fff',
         borderRadius: 12,
         padding: 16,
-        shadowColor: '#000',
         shadowOffset: { width: 0, height: 1 },
         shadowOpacity: 0.05,
         shadowRadius: 4,
         elevation: 2,
         borderWidth: 1,
-        borderColor: '#f3f4f6',
     },
     cardIcon: {
         width: 48,
         height: 48,
         borderRadius: 24,
-        backgroundColor: '#8262F420',
         alignItems: 'center',
         justifyContent: 'center',
         marginRight: 12,
@@ -336,12 +327,10 @@ const styles = StyleSheet.create({
     cardName: {
         fontSize: 16,
         fontWeight: '600',
-        color: '#1f2937',
         marginBottom: 4,
     },
     cardDueDay: {
         fontSize: 14,
-        color: '#6b7280',
     },
     cardActions: {
         flexDirection: 'row',
@@ -352,13 +341,11 @@ const styles = StyleSheet.create({
     },
     modalOverlay: {
         flex: 1,
-        backgroundColor: 'rgba(0, 0, 0, 0.5)',
         justifyContent: 'center',
         alignItems: 'center',
         padding: 20,
     },
     modalContent: {
-        backgroundColor: '#fff',
         borderRadius: 16,
         padding: 24,
         width: '100%',
@@ -367,7 +354,6 @@ const styles = StyleSheet.create({
     modalTitle: {
         fontSize: 20,
         fontWeight: 'bold',
-        color: '#1f2937',
         marginBottom: 20,
     },
     inputGroup: {
@@ -376,17 +362,13 @@ const styles = StyleSheet.create({
     inputLabel: {
         fontSize: 14,
         fontWeight: '600',
-        color: '#374151',
         marginBottom: 8,
     },
     input: {
         borderWidth: 1,
-        borderColor: '#e5e7eb',
         borderRadius: 12,
         padding: 16,
         fontSize: 16,
-        color: '#1f2937',
-        backgroundColor: '#f9fafb',
     },
     modalButtons: {
         flexDirection: 'row',
@@ -399,16 +381,9 @@ const styles = StyleSheet.create({
         borderRadius: 8,
         alignItems: 'center',
     },
-    cancelButton: {
-        backgroundColor: '#f3f4f6',
-    },
     cancelButtonText: {
-        color: '#374151',
         fontSize: 16,
         fontWeight: '600',
-    },
-    saveButton: {
-        backgroundColor: '#8262F4',
     },
     saveButtonText: {
         color: '#fff',
@@ -419,18 +394,10 @@ const styles = StyleSheet.create({
         paddingHorizontal: 16,
         paddingVertical: 8,
         borderRadius: 20,
-        backgroundColor: '#f3f4f6',
         marginRight: 8,
-    },
-    accountChipActive: {
-        backgroundColor: '#8262F4',
     },
     accountChipText: {
         fontSize: 14,
         fontWeight: '500',
-        color: '#4b5563',
-    },
-    accountChipTextActive: {
-        color: '#fff',
     },
 });

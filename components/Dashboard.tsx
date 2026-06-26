@@ -1,6 +1,7 @@
 import { ChevronDown, CreditCard, TrendingDown, TrendingUp } from 'lucide-react-native';
 import { useState } from 'react';
 import { Dimensions, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useTheme } from '../constants/theme';
 import { Transaction } from '../types/transaction';
 import { Charts } from './Charts';
 
@@ -20,11 +21,10 @@ export function Dashboard({ transactions, username }: DashboardProps) {
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth());
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const [monthPickerVisible, setMonthPickerVisible] = useState(false);
+  const theme = useTheme();
 
   const monthlyTransactions = transactions.filter(t => {
-    // Parse date manually to avoid timezone issues (YYYY-MM-DD)
     const [year, month] = t.date.split('-').map(Number);
-    // Month in Date object is 0-indexed (0=Jan), but string is 1-indexed (01=Jan)
     return (month - 1) === selectedMonth && year === selectedYear;
   });
 
@@ -36,7 +36,6 @@ export function Dashboard({ transactions, username }: DashboardProps) {
     .filter(t => t.type === 'saida')
     .reduce((sum, t) => sum + t.amount, 0);
 
-  // Calculate total credit card expenses (Monthly)
   const totalCreditCards = monthlyTransactions
     .filter(t => t.type === 'saida' && t.category === 'Cartão')
     .reduce((sum, t) => sum + t.amount, 0);
@@ -52,60 +51,58 @@ export function Dashboard({ transactions, username }: DashboardProps) {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
+    <ScrollView style={[styles.container, { backgroundColor: theme.background }]} contentContainerStyle={styles.contentContainer}>
       <View style={styles.welcomeMessage}>
         <Text style={styles.welcomeMessageText}>Seja bem vindo, {username}!</Text>
       </View>
       {/* Header with Month and Balance */}
       <View style={styles.summaryGrid}>
-        <View style={styles.summaryCard}>
+        <View style={[styles.summaryCard, { backgroundColor: theme.card, shadowColor: theme.shadowColor }]}>
           <View style={styles.headerSection}>
             <TouchableOpacity
-              style={styles.monthSelector}
+              style={[styles.monthSelector, { backgroundColor: theme.backgroundTertiary }]}
               activeOpacity={0.7}
               onPress={() => setMonthPickerVisible(true)}
             >
-              <Text style={styles.monthText}>{capitalizedMonth} {selectedYear}</Text>
-              <ChevronDown size={20} color="#1f2937" />
+              <Text style={[styles.monthText, { color: theme.text }]}>{capitalizedMonth} {selectedYear}</Text>
+              <ChevronDown size={20} color={theme.text} />
             </TouchableOpacity>
-            <Text style={styles.balanceText}>R$ {balance.toFixed(2).replace('.', ',')}</Text>
+            <Text style={[styles.balanceText, { color: theme.text }]}>R$ {balance.toFixed(2).replace('.', ',')}</Text>
           </View>
         </View>
       </View>
 
       {/* Income/Expense Summary Cards */}
       <View style={styles.summaryGrid}>
-        <View style={styles.summaryCard}>
+        <View style={[styles.summaryCard, { backgroundColor: theme.card, shadowColor: theme.shadowColor }]}>
           <View style={styles.summaryCardContent}>
-            <TrendingUp size={24} color="#10b981" />
+            <TrendingUp size={24} color={theme.success} />
             <View style={styles.summaryCardText}>
-              <Text style={styles.summaryLabel}>Receitas</Text>
-              <Text style={styles.summaryAmount}>R$ {totalEntradas.toFixed(2).replace('.', ',')}</Text>
+              <Text style={[styles.summaryLabel, { color: theme.textTertiary }]}>Receitas</Text>
+              <Text style={[styles.summaryAmount, { color: theme.text }]}>R$ {totalEntradas.toFixed(2).replace('.', ',')}</Text>
             </View>
           </View>
         </View>
 
-        <View style={styles.summaryCard}>
+        <View style={[styles.summaryCard, { backgroundColor: theme.card, shadowColor: theme.shadowColor }]}>
           <View style={styles.summaryCardContent}>
-            <TrendingDown size={24} color="#ef4444" />
+            <TrendingDown size={24} color={theme.danger} />
             <View style={styles.summaryCardText}>
-              <Text style={styles.summaryLabel}>Despesas</Text>
-              <Text style={styles.summaryAmount}>R$ {totalSaidas.toFixed(2).replace('.', ',')}</Text>
+              <Text style={[styles.summaryLabel, { color: theme.textTertiary }]}>Despesas</Text>
+              <Text style={[styles.summaryAmount, { color: theme.text }]}>R$ {totalSaidas.toFixed(2).replace('.', ',')}</Text>
             </View>
           </View>
         </View>
       </View>
 
-
-
       {/* Credit Cards Section */}
-      <View style={styles.creditCardSection}>
+      <View style={[styles.creditCardSection, { backgroundColor: theme.card, shadowColor: theme.shadowColor }]}>
         <View style={styles.creditCardHeader}>
-          <CreditCard size={20} color="#1f2937" />
-          <Text style={styles.creditCardTitle}>Cartões de crédito</Text>
+          <CreditCard size={20} color={theme.text} />
+          <Text style={[styles.creditCardTitle, { color: theme.text }]}>Cartões de crédito</Text>
         </View>
-        <Text style={styles.creditCardLabel}>Total de gastos em cartão</Text>
-        <Text style={styles.creditCardAmount}>R$ {totalCreditCards.toFixed(2).replace('.', ',')}</Text>
+        <Text style={[styles.creditCardLabel, { color: theme.textTertiary }]}>Total de gastos em cartão</Text>
+        <Text style={[styles.creditCardAmount, { color: theme.text }]}>R$ {totalCreditCards.toFixed(2).replace('.', ',')}</Text>
       </View>
 
       {/* Charts Section */}
@@ -123,46 +120,44 @@ export function Dashboard({ transactions, username }: DashboardProps) {
         animationType="slide"
         onRequestClose={() => setMonthPickerVisible(false)}
       >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Selecionar Mês</Text>
+        <View style={[styles.modalOverlay, { backgroundColor: theme.modalOverlay }]}>
+          <View style={[styles.modalContent, { backgroundColor: theme.modalBg }]}>
+            <Text style={[styles.modalTitle, { color: theme.text }]}>Selecionar Mês</Text>
             <ScrollView style={styles.monthList}>
               {(() => {
-                // Get unique years/months from transactions
                 const availableDates = transactions.reduce((acc, t) => {
                   const [year, month] = t.date.split('-').map(Number);
                   const key = `${year}`;
                   if (!acc[key]) acc[key] = new Set<number>();
-                  acc[key].add(month - 1); // Store 0-indexed month
+                  acc[key].add(month - 1);
                   return acc;
                 }, {} as Record<string, Set<number>>);
 
-                // Ensure current month/year is always available
                 const currentY = new Date().getFullYear();
                 const currentM = new Date().getMonth();
                 if (!availableDates[currentY]) availableDates[currentY] = new Set<number>();
                 availableDates[currentY].add(currentM);
 
-                // Sort years descending
                 const years = Object.keys(availableDates).map(Number).sort((a, b) => b - a);
 
                 return years.map(year => (
                   <View key={year}>
-                    <Text style={styles.yearLabel}>{year}</Text>
+                    <Text style={[styles.yearLabel, { color: theme.text }]}>{year}</Text>
                     {Array.from(availableDates[year])
-                      .sort((a, b) => a - b) // Sort months ascending
+                      .sort((a, b) => a - b)
                       .map(monthIndex => (
                         <TouchableOpacity
                           key={`${year}-${monthIndex}`}
                           style={[
                             styles.monthOption,
-                            selectedMonth === monthIndex && selectedYear === year && styles.monthOptionSelected
+                            selectedMonth === monthIndex && selectedYear === year && { backgroundColor: theme.primary }
                           ]}
                           onPress={() => handleMonthSelect(monthIndex, year)}
                           activeOpacity={0.7}
                         >
                           <Text style={[
                             styles.monthOptionText,
+                            { color: theme.textSecondary },
                             selectedMonth === monthIndex && selectedYear === year && styles.monthOptionTextSelected
                           ]}>
                             {months[monthIndex]}
@@ -174,7 +169,7 @@ export function Dashboard({ transactions, username }: DashboardProps) {
               })()}
             </ScrollView>
             <TouchableOpacity
-              style={styles.closeButton}
+              style={[styles.closeButton, { backgroundColor: theme.primary }]}
               onPress={() => setMonthPickerVisible(false)}
               activeOpacity={0.7}
             >
@@ -190,7 +185,6 @@ export function Dashboard({ transactions, username }: DashboardProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#ffffff',
   },
   contentContainer: {
     padding: 20,
@@ -200,31 +194,24 @@ const styles = StyleSheet.create({
     marginBottom: 24,
     padding: 12,
     borderRadius: 12,
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    textShadowColor: '#000',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 1,
   },
   monthSelector: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     marginBottom: 8,
+    alignSelf: 'flex-start',
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 8,
   },
   monthText: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#1f2937',
   },
   balanceText: {
     fontSize: 36,
     fontWeight: 'bold',
-    color: '#1f2937',
   },
   summaryGrid: {
     flexDirection: 'row',
@@ -233,10 +220,8 @@ const styles = StyleSheet.create({
   },
   summaryCard: {
     flex: 1,
-    backgroundColor: '#fff',
     borderRadius: 16,
     padding: 16,
-    shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 8,
@@ -252,72 +237,15 @@ const styles = StyleSheet.create({
   },
   summaryLabel: {
     fontSize: 14,
-    color: '#6b7280',
     marginBottom: 4,
   },
   summaryAmount: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#1f2937',
-  },
-  chartCard: {
-    backgroundColor: '#fff',
-    borderRadius: 16,
-    padding: 20,
-    marginBottom: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  chartTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#1f2937',
-    marginBottom: 16,
-  },
-  chartWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  chartContainer: {
-    flex: 1,
-  },
-  chart: {
-    marginRight: 16,
-  },
-  legendContainer: {
-    flex: 1,
-    gap: 12,
-  },
-  legendItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  legendDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-  },
-  legendTextContainer: {
-    flex: 1,
-  },
-  legendName: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#1f2937',
-  },
-  legendValue: {
-    fontSize: 12,
-    color: '#6b7280',
   },
   creditCardSection: {
-    backgroundColor: '#fff',
     borderRadius: 16,
     padding: 20,
-    shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 8,
@@ -333,17 +261,14 @@ const styles = StyleSheet.create({
   creditCardTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#1f2937',
   },
   creditCardLabel: {
     fontSize: 14,
-    color: '#6b7280',
     marginBottom: 4,
   },
   creditCardAmount: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#1f2937',
   },
   welcomeMessage: {
     backgroundColor: '#8262F4',
@@ -363,13 +288,11 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
   },
   modalContent: {
-    backgroundColor: '#fff',
     borderRadius: 16,
     padding: 24,
     width: '100%',
@@ -379,7 +302,6 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#1f2937',
     marginBottom: 16,
   },
   monthList: {
@@ -388,7 +310,6 @@ const styles = StyleSheet.create({
   yearLabel: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#1f2937',
     marginTop: 16,
     marginBottom: 8,
   },
@@ -397,19 +318,14 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     marginBottom: 4,
   },
-  monthOptionSelected: {
-    backgroundColor: '#8262F4',
-  },
   monthOptionText: {
     fontSize: 16,
-    color: '#374151',
   },
   monthOptionTextSelected: {
     color: '#fff',
     fontWeight: '600',
   },
   closeButton: {
-    backgroundColor: '#8262F4',
     padding: 14,
     borderRadius: 8,
     alignItems: 'center',
