@@ -178,7 +178,7 @@ export default function DashboardPage() {
                       <Cell key={entry.name} fill={COLORS[index % COLORS.length]} />
                     ))}
                   </Pie>
-                  <Tooltip formatter={(value) => formatBRL(Number(value))} />
+                  <Tooltip formatter={(value) => formatBRL(Number(value ?? 0))} />
                   <Legend />
                 </PieChart>
               </ResponsiveContainer>
@@ -196,7 +196,7 @@ export default function DashboardPage() {
                   <CartesianGrid strokeDasharray="3 3" stroke="#e7e0d4" />
                   <XAxis dataKey="name" />
                   <YAxis />
-                  <Tooltip formatter={(value) => formatBRL(Number(value))} />
+                  <Tooltip formatter={(value) => formatBRL(Number(value ?? 0))} />
                   <Bar dataKey="value" radius={[6, 6, 0, 0]}>
                     {byGroup.map((entry) => (
                       <Cell key={entry.name} fill={entry.color} />
@@ -217,7 +217,7 @@ export default function DashboardPage() {
               <CartesianGrid strokeDasharray="3 3" stroke="#e7e0d4" />
               <XAxis dataKey="month" />
               <YAxis />
-              <Tooltip formatter={(value) => formatBRL(Number(value))} />
+              <Tooltip formatter={(value) => formatBRL(Number(value ?? 0))} />
               <Legend />
               <Line type="monotone" dataKey="receitas" stroke="#15803d" strokeWidth={2} />
               <Line type="monotone" dataKey="despesas" stroke="#b45309" strokeWidth={2} />
