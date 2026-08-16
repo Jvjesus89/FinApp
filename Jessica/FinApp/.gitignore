@@ -1,6 +1,0 @@
-# Pastas e arquivos a ignorar
-node_modules/
-.env
-*.log
-dist/
-.DS_Store
