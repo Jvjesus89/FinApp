@@ -7,7 +7,11 @@ export function useSupabase() {
   const [client, setClient] = useState<ReturnType<typeof createClient> | null>(null);
 
   useEffect(() => {
-    setClient(createClient());
+    try {
+      setClient(createClient());
+    } catch {
+      setClient(null);
+    }
   }, []);
 
   return client;
