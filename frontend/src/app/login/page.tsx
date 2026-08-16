@@ -5,28 +5,39 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Receipt } from "lucide-react";
 import { Button, Card, ErrorText, Field, Input } from "@/components/ui";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, getSupabaseBrowserConfig } from "@/lib/supabase/client";
+
+const MISSING_ENV =
+  "Defina NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY no Vercel (Production e Preview) e faça Redeploy.";
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    getSupabaseBrowserConfig() ? null : MISSING_ENV,
+  );
   const [loading, setLoading] = useState(false);
+  const configured = Boolean(getSupabaseBrowserConfig());
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     setLoading(true);
     setError(null);
-    const supabase = createClient();
-    const { error: signError } = await supabase.auth.signInWithPassword({ email, password });
-    setLoading(false);
-    if (signError) {
-      setError(signError.message);
-      return;
+    try {
+      const supabase = createClient();
+      const { error: signError } = await supabase.auth.signInWithPassword({ email, password });
+      if (signError) {
+        setError(signError.message);
+        return;
+      }
+      router.replace("/");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : MISSING_ENV);
+    } finally {
+      setLoading(false);
     }
-    router.replace("/");
-    router.refresh();
   }
 
   return (
@@ -44,7 +55,7 @@ export default function LoginPage() {
             <Input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
           </Field>
           <ErrorText>{error}</ErrorText>
-          <Button type="submit" className="w-full" disabled={loading}>
+          <Button type="submit" className="w-full" disabled={loading || !configured}>
             {loading ? "Entrando..." : "Entrar"}
           </Button>
         </form>

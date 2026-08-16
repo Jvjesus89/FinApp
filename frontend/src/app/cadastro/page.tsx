@@ -5,39 +5,50 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Receipt } from "lucide-react";
 import { Button, Card, ErrorText, Field, Input } from "@/components/ui";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, getSupabaseBrowserConfig } from "@/lib/supabase/client";
+
+const MISSING_ENV =
+  "Defina NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY no Vercel (Production e Preview) e faça Redeploy.";
 
 export default function SignupPage() {
   const router = useRouter();
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    getSupabaseBrowserConfig() ? null : MISSING_ENV,
+  );
   const [info, setInfo] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const configured = Boolean(getSupabaseBrowserConfig());
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     setLoading(true);
     setError(null);
     setInfo(null);
-    const supabase = createClient();
-    const { data, error: signError } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { data: { display_name: displayName } },
-    });
-    setLoading(false);
-    if (signError) {
-      setError(signError.message);
-      return;
+    try {
+      const supabase = createClient();
+      const { data, error: signError } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { data: { display_name: displayName } },
+      });
+      if (signError) {
+        setError(signError.message);
+        return;
+      }
+      if (data.session) {
+        router.replace("/");
+        router.refresh();
+        return;
+      }
+      setInfo("Conta criada. Verifique seu e-mail para confirmar o cadastro.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : MISSING_ENV);
+    } finally {
+      setLoading(false);
     }
-    if (data.session) {
-      router.replace("/");
-      router.refresh();
-      return;
-    }
-    setInfo("Conta criada. Verifique seu e-mail para confirmar o cadastro.");
   }
 
   return (
@@ -65,7 +76,7 @@ export default function SignupPage() {
           </Field>
           <ErrorText>{error}</ErrorText>
           {info ? <p className="text-sm text-income">{info}</p> : null}
-          <Button type="submit" className="w-full" disabled={loading}>
+          <Button type="submit" className="w-full" disabled={loading || !configured}>
             {loading ? "Criando..." : "Cadastrar"}
           </Button>
         </form>

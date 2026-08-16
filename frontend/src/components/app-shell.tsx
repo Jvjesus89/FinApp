@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
   CreditCard,
   LayoutDashboard,
+  LogIn,
   LogOut,
   PiggyBank,
   Receipt,
@@ -13,7 +15,7 @@ import {
   Upload,
   Wallet,
 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, getSupabaseBrowserConfig } from "@/lib/supabase/client";
 
 const NAV = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -28,6 +30,25 @@ const NAV = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [ready, setReady] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+
+  useEffect(() => {
+    if (!getSupabaseBrowserConfig()) {
+      router.replace("/login");
+      return;
+    }
+
+    const supabase = createClient();
+    void supabase.auth.getUser().then(({ data }) => {
+      if (!data.user) {
+        router.replace("/login");
+        return;
+      }
+      setSignedIn(true);
+      setReady(true);
+    });
+  }, [router]);
 
   async function signOut() {
     const supabase = createClient();
@@ -63,17 +84,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
-        <div className="hidden px-3 pb-5 lg:block">
-          <button
-            onClick={signOut}
-            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted hover:bg-background hover:text-foreground"
-          >
-            <LogOut className="h-4 w-4" />
-            Sair
-          </button>
+        <div className="px-3 pb-5">
+          {signedIn ? (
+            <button
+              onClick={signOut}
+              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted hover:bg-background hover:text-foreground"
+            >
+              <LogOut className="h-4 w-4" />
+              Sair
+            </button>
+          ) : (
+            <Link
+              href="/login"
+              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-accent hover:bg-background"
+            >
+              <LogIn className="h-4 w-4" />
+              Entrar
+            </Link>
+          )}
         </div>
       </aside>
-      <main className="px-4 py-6 sm:px-8">{children}</main>
+      <main className="px-4 py-6 sm:px-8">{ready ? children : null}</main>
     </div>
   );
 }
