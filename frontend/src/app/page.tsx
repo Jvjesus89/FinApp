@@ -21,7 +21,7 @@ import { PeriodFilters } from "@/components/period-filters";
 import { Card, PageHeader } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
 import { ensureRecurringTransactions } from "@/lib/recurring";
-import { createClient } from "@/lib/supabase/client";
+import { useSupabase } from "@/lib/supabase/use-supabase";
 import type { CategoryGroup, CreditCard, Transaction } from "@/lib/types";
 import { currentMonth, formatBRL, lastMonths, monthLabel } from "@/lib/utils";
 
@@ -33,7 +33,7 @@ type Insights = {
 };
 
 export default function DashboardPage() {
-  const supabase = useMemo(() => createClient(), []);
+  const supabase = useSupabase();
   const [month, setMonth] = useState(currentMonth());
   const [cardId, setCardId] = useState("all");
   const [groupId, setGroupId] = useState("all");
@@ -43,6 +43,7 @@ export default function DashboardPage() {
   const [insights, setInsights] = useState<Insights | null>(null);
 
   useEffect(() => {
+    if (!supabase) return;
     void Promise.all([
       supabase.from("credit_cards").select("*").order("name"),
       supabase.from("category_groups").select("*").eq("kind", "expense").not("user_id", "is", null),
@@ -53,6 +54,7 @@ export default function DashboardPage() {
   }, [supabase]);
 
   useEffect(() => {
+    if (!supabase) return;
     void ensureRecurringTransactions(supabase).then(() =>
       supabase
         .from("transactions")
@@ -62,6 +64,7 @@ export default function DashboardPage() {
   }, [supabase]);
 
   useEffect(() => {
+    if (!supabase) return;
     void supabase.auth.getSession().then(async ({ data }) => {
       const token = data.session?.access_token;
       if (!token) return;

@@ -1,8 +1,8 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
 import type { RecurringItem } from "./types";
+import type { createClient } from "./supabase/client";
 import { currentMonth, monthsBetween, occurrenceDate } from "./utils";
 
-export async function ensureRecurringTransactions(supabase: SupabaseClient) {
+export async function ensureRecurringTransactions(supabase: ReturnType<typeof createClient>) {
   const {
     data: { user },
   } = await supabase.auth.getUser();

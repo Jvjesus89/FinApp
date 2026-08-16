@@ -5,7 +5,7 @@ import { AppShell } from "@/components/app-shell";
 import { PeriodFilters, matchesCardAndGroup } from "@/components/period-filters";
 import { Button, Card, EmptyState, ErrorText, Field, Input, PageHeader, Select } from "@/components/ui";
 import { ensureRecurringTransactions } from "@/lib/recurring";
-import { createClient } from "@/lib/supabase/client";
+import { useSupabase } from "@/lib/supabase/use-supabase";
 import type { Category, CategoryGroup, CreditCard, Kind, PaymentMethod, Transaction } from "@/lib/types";
 import { PAYMENT_LABELS, currentMonth, formatBRL, monthFromDate } from "@/lib/utils";
 
@@ -37,7 +37,7 @@ export function TransactionPage({
   title: string;
   subtitle: string;
 }) {
-  const supabase = useMemo(() => createClient(), []);
+  const supabase = useSupabase();
   const [items, setItems] = useState<Transaction[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [groups, setGroups] = useState<CategoryGroup[]>([]);
@@ -50,6 +50,7 @@ export function TransactionPage({
   const [saving, setSaving] = useState(false);
 
   async function load() {
+    if (!supabase) return;
     await ensureRecurringTransactions(supabase);
     const [{ data: txs }, { data: cats }, { data: cardRows }, { data: groupRows }] = await Promise.all([
       supabase
@@ -72,14 +73,16 @@ export function TransactionPage({
   }
 
   useEffect(() => {
+    if (!supabase) return;
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kind]);
+  }, [kind, supabase]);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     setSaving(true);
     setError(null);
+    if (!supabase) return;
     const { data: userData } = await supabase.auth.getUser();
     const userId = userData.user?.id;
     if (!userId) {
@@ -117,6 +120,7 @@ export function TransactionPage({
   }
 
   async function remove(id: string) {
+    if (!supabase) return;
     await supabase.from("transactions").delete().eq("id", id);
     await load();
   }

@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { Button, Card, EmptyState, ErrorText, Field, Input, PageHeader, Select } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
-import { createClient } from "@/lib/supabase/client";
+import { useSupabase } from "@/lib/supabase/use-supabase";
 import type { Category, CreditCard, PreviewItem } from "@/lib/types";
 import { formatBRL } from "@/lib/utils";
 
@@ -17,7 +17,7 @@ type PreviewResponse = {
 };
 
 export default function ImportarPage() {
-  const supabase = useMemo(() => createClient(), []);
+  const supabase = useSupabase();
   const [cards, setCards] = useState<CreditCard[]>([]);
   const [cardId, setCardId] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -28,6 +28,7 @@ export default function ImportarPage() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    if (!supabase) return;
     void supabase
       .from("credit_cards")
       .select("*")
@@ -40,6 +41,7 @@ export default function ImportarPage() {
   }, [supabase]);
 
   async function getToken() {
+    if (!supabase) throw new Error("Sessão expirada. Entre novamente.");
     const { data } = await supabase.auth.getSession();
     const token = data.session?.access_token;
     if (!token) throw new Error("Sessão expirada. Entre novamente.");

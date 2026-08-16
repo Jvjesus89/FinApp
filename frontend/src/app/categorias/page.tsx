@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { Button, Card, EmptyState, ErrorText, Field, Input, PageHeader, Select } from "@/components/ui";
-import { createClient } from "@/lib/supabase/client";
+import { useSupabase } from "@/lib/supabase/use-supabase";
 import type { Category, CategoryGroup, Kind } from "@/lib/types";
 
 export default function CategoriasPage() {
-  const supabase = useMemo(() => createClient(), []);
+  const supabase = useSupabase();
   const [groups, setGroups] = useState<CategoryGroup[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -15,6 +15,7 @@ export default function CategoriasPage() {
   const [catForm, setCatForm] = useState({ name: "", group_id: "", kind: "expense" as Kind });
 
   async function load() {
+    if (!supabase) return;
     const [{ data: groupRows }, { data: catRows }] = await Promise.all([
       supabase.from("category_groups").select("*").not("user_id", "is", null).order("kind").order("name"),
       supabase.from("categories").select("*, category_groups(*)").not("user_id", "is", null).order("name"),
@@ -27,13 +28,15 @@ export default function CategoriasPage() {
   }
 
   useEffect(() => {
+    if (!supabase) return;
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [supabase]);
 
   async function addGroup(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
+    if (!supabase) return;
     const { data: userData } = await supabase.auth.getUser();
     const userId = userData.user?.id;
     if (!userId) return;
@@ -54,6 +57,7 @@ export default function CategoriasPage() {
   async function addCategory(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
+    if (!supabase) return;
     const { data: userData } = await supabase.auth.getUser();
     const userId = userData.user?.id;
     if (!userId) return;
@@ -73,11 +77,13 @@ export default function CategoriasPage() {
   }
 
   async function removeGroup(id: string) {
+    if (!supabase) return;
     await supabase.from("category_groups").delete().eq("id", id);
     await load();
   }
 
   async function removeCategory(id: string) {
+    if (!supabase) return;
     await supabase.from("categories").delete().eq("id", id);
     await load();
   }

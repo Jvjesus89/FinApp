@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { Button, Card, EmptyState, ErrorText, Field, Input, PageHeader, Select } from "@/components/ui";
-import { createClient } from "@/lib/supabase/client";
+import { useSupabase } from "@/lib/supabase/use-supabase";
 import type { CreditCard } from "@/lib/types";
 import { BANKS, BRANDS, formatBRL } from "@/lib/utils";
 
@@ -29,26 +29,29 @@ const emptyForm = (): FormState => ({
 });
 
 export default function CartoesPage() {
-  const supabase = useMemo(() => createClient(), []);
+  const supabase = useSupabase();
   const [cards, setCards] = useState<CreditCard[]>([]);
   const [form, setForm] = useState<FormState>(emptyForm);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   async function load() {
+    if (!supabase) return;
     const { data } = await supabase.from("credit_cards").select("*").order("name");
     setCards((data as CreditCard[]) || []);
   }
 
   useEffect(() => {
+    if (!supabase) return;
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [supabase]);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     setSaving(true);
     setError(null);
+    if (!supabase) return;
     const { data: userData } = await supabase.auth.getUser();
     const userId = userData.user?.id;
     if (!userId) {
@@ -80,6 +83,7 @@ export default function CartoesPage() {
   }
 
   async function remove(id: string) {
+    if (!supabase) return;
     await supabase.from("credit_cards").delete().eq("id", id);
     await load();
   }

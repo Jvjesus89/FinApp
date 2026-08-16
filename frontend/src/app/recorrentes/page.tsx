@@ -5,7 +5,7 @@ import { AppShell } from "@/components/app-shell";
 import { PeriodFilters, matchesCardAndGroup } from "@/components/period-filters";
 import { Button, Card, EmptyState, ErrorText, Field, Input, PageHeader, Select } from "@/components/ui";
 import { ensureRecurringTransactions } from "@/lib/recurring";
-import { createClient } from "@/lib/supabase/client";
+import { useSupabase } from "@/lib/supabase/use-supabase";
 import type { Category, CategoryGroup, CreditCard, Kind, PaymentMethod, RecurringItem } from "@/lib/types";
 import { PAYMENT_LABELS, currentMonth, formatBRL, monthsBetween } from "@/lib/utils";
 
@@ -43,7 +43,7 @@ const TEMPLATES = [
 ];
 
 export default function RecorrentesPage() {
-  const supabase = useMemo(() => createClient(), []);
+  const supabase = useSupabase();
   const [items, setItems] = useState<RecurringItem[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [groups, setGroups] = useState<CategoryGroup[]>([]);
@@ -58,6 +58,7 @@ export default function RecorrentesPage() {
   const visibleCategories = categories.filter((cat) => cat.kind === form.type);
 
   async function load() {
+    if (!supabase) return;
     await ensureRecurringTransactions(supabase);
     const [{ data: rows }, { data: cats }, { data: cardRows }, { data: groupRows }] = await Promise.all([
       supabase
@@ -80,9 +81,10 @@ export default function RecorrentesPage() {
   }
 
   useEffect(() => {
+    if (!supabase) return;
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [supabase]);
 
   function applyTemplate(template: (typeof TEMPLATES)[number]) {
     const category = categories.find(
@@ -101,6 +103,7 @@ export default function RecorrentesPage() {
     event.preventDefault();
     setSaving(true);
     setError(null);
+    if (!supabase) return;
     const { data: userData } = await supabase.auth.getUser();
     const userId = userData.user?.id;
     if (!userId) {
@@ -138,11 +141,13 @@ export default function RecorrentesPage() {
   }
 
   async function toggleActive(item: RecurringItem) {
+    if (!supabase) return;
     await supabase.from("recurring_items").update({ active: !item.active }).eq("id", item.id);
     await load();
   }
 
   async function remove(id: string) {
+    if (!supabase) return;
     await supabase.from("recurring_items").delete().eq("id", id);
     await load();
   }
